@@ -7,6 +7,9 @@
 	# Print the default branch name (e.g. main / master) from origin/HEAD.
 	default-branch = "!git rev-parse --abbrev-ref origin/HEAD | cut -d/ -f2"
 
+	# Check out the default branch.
+	m = "!git checkout \"$(git default-branch)\""
+
 	# Delete local branches whose upstream is gone (": gone]" in git branch -vv).
 	clean-orphans = "!git branch -vv | grep ': gone]' | grep -v '\\*' | awk '{print $1}' | xargs -r git branch -d"
 
