@@ -1,0 +1,23 @@
+# Personal git command aliases — shared across machines.
+# Enable on a machine by adding to ~/.gitconfig:
+#     [include]
+#         path = ~/.gitconfig-aliases
+# Shell-agnostic: git parses these, so they work identically in bash and zsh.
+[alias]
+	# Print the default branch name (e.g. main / master) from origin/HEAD.
+	default-branch = "!git rev-parse --abbrev-ref origin/HEAD | cut -d/ -f2"
+
+	# Delete local branches whose upstream is gone (": gone]" in git branch -vv).
+	clean-orphans = "!git branch -vv | grep ': gone]' | grep -v '\\*' | awk '{print $1}' | xargs -r git branch -d"
+
+	# Delete local branches already merged into the default branch (incl. squash-merges).
+	clean-squashed = "!f() { master=$(git default-branch); git checkout -q \"$master\" && git for-each-ref refs/heads/ --format='%(refname:short)' | while read branch; do mb=$(git merge-base \"$master\" \"$branch\") && case \"$(git cherry \"$master\" $(git commit-tree $(git rev-parse \"$branch^{tree}\") -p \"$mb\" -m _))\" in -*) git branch -D \"$branch\";; esac; done; }; f"
+
+	# Pull, prune, and tidy: on the default branch also drop squash-merged branches.
+	gud = "!f() { branch=$(git rev-parse --abbrev-ref HEAD); git pull; git fetch -p; [ \"$branch\" = \"$(git default-branch)\" ] && git clean-squashed; git clean-orphans; }; f"
+
+	# Open commits since the latest tag in VS Code for review.
+	changelog = "!f() { tag=$(git describe --abbrev=0 --tags); echo \"showing changes from $tag to HEAD...\"; git log --oneline \"$tag\"...HEAD | cut -d' ' -f2- | code -; }; f"
+
+	# Fast-forward current branch from upstream and push (use --merge for a merge).
+	sync = "!f() { branch=$(git rev-parse --abbrev-ref HEAD); git fetch upstream; if [ \"$1\" = '--merge' ]; then git merge upstream/$branch; else git merge upstream/$branch --ff-only; fi; git push; }; f \"$@\""
